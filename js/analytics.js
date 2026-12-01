@@ -469,7 +469,7 @@ window.toggleNotificationsMenu = function() {
 
 document.addEventListener('click', (e) => {
     const menu = document.getElementById('notif-menu');
-    if (menu && !e.target.closest('.notif-dropdown')) menu.classList.add('hidden');
+    if (menu && !e.target.closest('.notif-dropdown') && !e.target.closest('#notif-menu')) menu.classList.add('hidden');
 });
 
 document.addEventListener('DOMContentLoaded', () => {
