@@ -1,0 +1,1129 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#12304a">
+    <meta name="description" content="Smart Enterprise ERP - sales, stock, credit, expenses and reporting dashboard">
+    <title>Smart ERP v4.2 Offline</title>
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="stylesheet" href="css/upgrade.css">
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/components.css">
+    <link rel="stylesheet" href="css/dashboard.css">
+</head>
+<body>
+
+    <!-- 7. Modern Aesthetic Login / Sign-in Card -->
+    <div id="login-container" class="card fade-in modern-login-card">
+        <h2>🔒 Smart ERP පිවිසුම</h2>
+
+        <p style="color: #666; margin-bottom: 15px; font-size: 0.85rem;">පද්ධතියට ඇතුළු වීමට ඔබගේ ගිණුම් විස්තර ඇතුළත් කරන්න.</p>
+        
+        <form id="login-form">
+            <div class="form-group">
+                <label for="username">පරිශීලක නාමය (Username / Email):</label>
+                <input type="text" id="username" placeholder="Admin username" required>
+            </div>
+            <div class="form-group">
+                <label for="password">මුරපදය (Password):</label>
+                <input type="password" id="password" placeholder="••••••••" required>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; font-size:0.8rem;">
+                <label style="display:flex; align-items:center; gap:4px; cursor:pointer;">
+                    <input type="checkbox" id="remember-me" style="width:auto;"> මතක තබාගන්න (Remember me)
+                </label>
+                <a href="#" id="forgot-password-link" style="color:var(--primary-color); text-decoration:none; font-weight:bold;">Forgot Password?</a>
+            </div>
+            <button type="submit" class="btn btn-success" style="margin-top: 5px;">Login (ඇතුළු වන්න)</button>
+            <p id="login-error" class="error-msg"></p>
+            <p id="first-run-note" style="font-size:12px;color:#526579"></p>
+            <section id="recovery-panel" class="hidden" style="margin-top:16px;padding:14px;border:1px solid #d7dee5;border-radius:12px;background:#f7fafc;">
+              <strong>Offline Admin Recovery</strong>
+              <p style="font-size:13px">මෙම browser එකේ තිබෙන ERP දත්ත මකන්නේ නැතිව Login ගිණුම පමණක් නැවත සකස් කරන්න. පළමුව Backup එකක් ගන්න.</p>
+              <button type="button" id="recovery-backup" class="btn" style="margin-bottom:10px">Download Local Data Backup (JSON)</button>
+              <label for="recovery-confirm">තහවුරු කිරීමට RESET ADMIN ටයිප් කරන්න:</label>
+              <input id="recovery-confirm" type="text" autocomplete="off" placeholder="RESET ADMIN">
+              <button type="button" id="recovery-reset" class="btn" style="margin-top:10px">Reset Login Only</button>
+              <p id="recovery-status" role="status" style="font-size:13px"></p>
+              <p style="font-size:12px;color:#7c4a00">⚠️ මෙය එකම device එකේ දත්ත සඳහා පමණයි. Local-only login එක physical device access ඇති අයගෙන් ශක්තිමත් ආරක්ෂාවක් ලබා නොදේ.</p>
+            </section>
+        </form>
+
+        <div style="margin: 15px 0; text-align:center; position:relative;">
+            <hr style="border-top:1px solid #ddd;">
+            <span style="position:absolute; top:-10px; background:white; padding:0 8px; left:50%; transform:translateX(-50%); font-size:0.75rem; color:#888;">හෝ</span>
+        </div>
+
+        <p style="font-size:13px;color:#526579;">🔒 Offline mode • Data stays in this browser. Create your admin password on first use.</p>
+    </div>
+
+    <div id="app-container" class="hidden">
+        
+        <!-- Header -->
+        <header class="app-header">
+            <h1 class="erp-brand">Smart<br>ERP v4.0</h1>
+            <div class="header-right-tools">
+                <span id="live-clock" class="header-clock"></span>
+                <button type="button" id="fb-header-dot" class="header-icon hidden" title="Firebase Cloud Sync" onclick="switchTab('tab-upgrade')" style="border:1px solid rgba(255,255,255,.18); color:white; font-size:0.9rem;">☁️</button>
+                <div class="notif-dropdown" style="position:relative; display:inline-block;">
+                    <button type="button" class="header-icon" id="notif-bell-btn" title="Notifications" onclick="toggleNotificationsMenu()" style="position:relative; border:1px solid rgba(255,255,255,.18); color:white;">🔔<span id="notif-badge" class="hidden" style="position:absolute; top:-5px; right:-5px; background:#d32f2f; color:#fff; font-size:10px; font-weight:800; min-width:17px; height:17px; border-radius:999px; display:inline-flex; align-items:center; justify-content:center; padding:0 4px;">0</span></button>
+                    <div id="notif-menu" class="profile-menu-content hidden" style="min-width:270px; max-width:90vw; max-height:65vh; overflow-y:auto; padding:10px; color:var(--text-color);">
+                        <div style="font-weight:800; font-size:0.85rem; margin-bottom:8px; color:var(--primary-color);">🔔 දැනුම්දීම් (Notifications)</div>
+                        <div id="notif-list" style="font-size:0.78rem; color:var(--text-color);"></div>
+                    </div>
+                </div>
+                <div class="profile-dropdown">
+                    <button class="profile-btn" aria-label="Profile menu" onclick="toggleProfileMenu()">👤</button>
+                    <div id="profile-menu" class="profile-menu-content hidden">
+                        <button onclick="toggleDarkMode()">🌓 Dark/Light Mode</button>
+                        <button onclick="backupData()">💾 Backup</button>
+                        <button onclick="triggerRestoreData()">♻️ Restore</button>
+                        <input type="file" id="restore-file-input" accept=".json,application/json" class="hidden" onchange="restoreDataFromFile(this)">
+                        <button onclick="switchTab('tab-upgrade')">⚙️ සැකසුම්</button>
+                        <button id="logout-btn" style="color:red;">🚪 Logout</button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Tabs Navigation -->
+        <div class="tabs-nav">
+            <button class="tab-btn active" onclick="switchTab('tab-analytics')">📈 වාර්තා & Insights</button>
+            <button class="tab-btn" onclick="switchTab('tab-entry')">📝 ඇතුළත් කිරීම</button>
+            <button class="tab-btn" onclick="switchTab('tab-credit')">💳 ණය පොත</button>
+            <button class="tab-btn" onclick="switchTab('tab-stock-expense')">📦 තොග & වියදම්</button>
+            <button class="tab-btn" onclick="switchTab('tab-vehicle')">🚚 වාහන තොග</button>
+            <button class="tab-btn" onclick="switchTab('tab-raw-materials')">🧱 අමුද්‍රව්‍ය & සැපයුම්</button>
+            <button class="tab-btn" onclick="switchTab('tab-returns')">🔄 Return & Damage</button>
+            <button class="tab-btn" onclick="switchTab('tab-orders')">📋 New Orders</button>
+            <button class="tab-btn" onclick="switchTab('tab-pnl')">📅 මාසික P&L</button>
+            <button class="tab-btn" onclick="switchTab('tab-settings')">🏪 නව භාණ්ඩ හා කඩ</button>
+            <button class="tab-btn" onclick="switchTab('tab-upgrade')">⚙️ සැකසුම්</button>
+        </div>
+
+        <!-- TAB 1: Analytics -->
+        <div id="tab-analytics" class="tab-content active-content">
+            <div class="card" style="border-left: 5px solid #2e7d32; background: #e8f5e9;">
+                <h3 style="color:#2e7d32;">✨ සුබ පැතුම්! අද ඔබගේ සියළුම වැඩකටයුතු සාර්ථක වේවා..</h3>
+                <div id="analytics-upcoming-orders" style="margin-top: 8px;"></div>
+            </div>
+
+            <!-- Daily Delivery & Cash-in-Hand Summary -->
+            <div class="card">
+                <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px;">
+                    <h3 style="margin:0;">🚚 දෛනික බෙදාහැරීම් සහ අතේ මුදල් (Cash in Hand)</h3>
+                    <input type="date" id="daily-cash-date" onchange="renderDailyCashSummary()" style="width:auto; min-width:150px;">
+                </div>
+                <div class="summary-grid">
+                    <div class="summary-box filter-income">
+                        <h4>මුදල් අලෙවිය (Cash Sales)</h4>
+                        <p id="dc-cash-sales">රු. 0.00</p>
+                    </div>
+                    <div class="summary-box filter-outstanding">
+                        <h4>ණය අලෙවිය (Credit Sales)</h4>
+                        <p id="dc-credit-sales">රු. 0.00</p>
+                    </div>
+                    <div class="summary-box filter-sales">
+                        <h4>ලැබුණු ණය මුදල්</h4>
+                        <p id="dc-credit-collected">රු. 0.00</p>
+                    </div>
+                    <div class="summary-box filter-return">
+                        <h4>වියදම් + Refunds</h4>
+                        <p id="dc-expenses-refunds">රු. 0.00</p>
+                    </div>
+                </div>
+                <div class="total-highlight" style="margin-top:12px;">
+                    💵 අතේ තිබිය යුතු මුළු මුදල (Cash in Hand): <span id="dc-cash-in-hand">රු. 0.00</span>
+                </div>
+            </div>
+
+            <!-- 6. කඩවල් සහ ලාභ විශ්ලේෂණය -->
+            <div class="card filter-dashboard">
+                <h3>🏪 කඩවල් සහ ලාභ විශ්ලේෂණය</h3>
+                <div class="filter-controls-four">
+                    <div class="form-group">
+                        <label>කඩය තෝරන්න:</label>
+                        <select id="filter-shop-select"></select>
+                    </div>
+                    <div class="form-group">
+                        <label>භාණ්ඩය තෝරන්න:</label>
+                        <select id="filter-product-select"></select>
+                    </div>
+                    <div class="form-group" id="analytics-year-month-wrap">
+                        <label>වසර හා මාසය තෝරන්න:</label>
+                        <div class="form-group-row" style="gap:6px;">
+                            <select id="filter-year" style="flex:1;"></select>
+                            <select id="filter-month-only" style="flex:1;">
+                                <option value="NONE">None</option>
+                                <option value="01">ජනවාරි (01)</option>
+                                <option value="02">පෙබරවාරි (02)</option>
+                                <option value="03">මාර්තු (03)</option>
+                                <option value="04">අප්‍රේල් (04)</option>
+                                <option value="05">මැයි (05)</option>
+                                <option value="06">ජූනි (06)</option>
+                                <option value="07">ජූලි (07)</option>
+                                <option value="08">අගෝස්තු (08)</option>
+                                <option value="09">සැප්තැම්බර් (09)</option>
+                                <option value="10">ඔක්තෝබර් (10)</option>
+                                <option value="11">නොවැම්බර් (11)</option>
+                                <option value="12">දෙසැම්බර් (12)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>කාල සීමාව:</label>
+                        <select id="filter-time-select">
+                            <option value="NONE">-- තෝරන්න --</option>
+                            <option value="daily">අද දින</option>
+                            <option value="weekly">මේ සතියේ</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="summary-grid">
+                    <div class="summary-box filter-sales">
+                        <h4>විකිණී ඇති ප්‍රමාණය</h4>
+                        <p id="f-sold-qty">0</p>
+                    </div>
+                    <div class="summary-box filter-income">
+                        <h4>ලබාගත් මුළු ආදායම</h4>
+                        <p id="f-total-income">රු. 0.00</p>
+                    </div>
+                    <div class="summary-box filter-return">
+                        <h4>Return ප්‍රමාණය & අලාභය</h4>
+                        <p id="f-return-qty">0</p>
+                        <small id="f-return-loss">අලාභය: රු. 0.00</small>
+                    </div>
+                    <div class="summary-box filter-outstanding">
+                        <h4>ලැබීමට ඇති මුළු ණය</h4>
+                        <p id="f-total-outstanding">රු. 0.00</p>
+                    </div>
+                </div>
+                
+                <div class="summary-grid" style="margin-top: 15px;">
+                    <div class="summary-box filter-profit" style="grid-column: span 2;">
+                        <h4>පිරිසිදු ශුද්ධ ලාභය (Net Profit)</h4>
+                        <p id="f-net-profit">රු. 0.00</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Shop Performance & Inactive Shops Card -->
+            <div class="card">
+                <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px;">
+                    <h3 style="margin:0;">🏆 කඩවල් කාර්යසාධනය සහ අක්‍රිය කඩවල්</h3>
+                    <div style="display:flex; align-items:center; gap:6px;">
+                        <label for="inactive-days-select" style="margin:0; font-size:0.78rem;">අක්‍රිය කාලය:</label>
+                        <select id="inactive-days-select" onchange="renderShopPerformance()" style="width:auto; min-height:34px; padding:4px 8px;">
+                            <option value="14">දින 14+</option>
+                            <option value="30">දින 30+</option>
+                        </select>
+                    </div>
+                </div>
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:12px;">
+                    <div class="pnl-chart-card">
+                        <h4 style="margin-bottom:8px; color:#c62828;">😴 අක්‍රිය කඩවල් (Inactive Shops)</h4>
+                        <div id="perf-inactive-shops" style="font-size:0.8rem;"></div>
+                    </div>
+                    <div class="pnl-chart-card">
+                        <h4 style="margin-bottom:8px; color:#17845f;">🌟 වැඩිම අලෙවිය (මෙම මාසයේ)</h4>
+                        <div id="perf-top-shops" style="font-size:0.8rem;"></div>
+                    </div>
+                    <div class="pnl-chart-card">
+                        <h4 style="margin-bottom:8px; color:#ef6c00;">🔄 වැඩිම Return / Damage (මෙම මාසයේ)</h4>
+                        <div id="perf-return-shops" style="font-size:0.8rem;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Expiry Alerts Card -->
+            <div class="card" style="border-left: 5px solid #d32f2f;">
+                <h3>⚠️ Expiry Alerts</h3>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr><th>Batch No.</th><th>භාණ්ඩය</th><th>දිනය (Date)</th><th>Reminder Days</th></tr>
+                        </thead>
+                        <tbody id="expiry-alerts-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: Sales Entry (5. දිනය, දකුණු පැත්තෙන් කඩය පමණි) -->
+        <div id="tab-entry" class="tab-content">
+            <div class="card">
+                <h3>📝 අලෙවිය සහ රිටන් ඇතුළත් කිරීම</h3>
+                <form id="sales-form">
+                    <input type="hidden" id="edit-sale-id">
+                    <div class="form-group-row">
+                        <div class="form-group" style="flex:1;">
+                            <label for="sales-date">දිනය (Date):</label>
+                            <input type="date" id="sales-date" required>
+                        </div>
+                        <div class="form-group" style="flex:1;">
+                            <label for="sales-bill-book-no">බිල් පොත් අංකය (Manual Bill No):</label>
+                            <input type="text" id="sales-bill-book-no" placeholder="උදා: 01 - 100 (අත්‍යවශ්‍ය නොවේ)">
+                        </div>
+                    </div>
+                    <div class="form-group-row">
+                        <div class="form-group" style="flex:1;">
+                            <label for="sales-route-filter">මාර්ගය (Route Filter):</label>
+                            <select id="sales-route-filter" onchange="onSalesRouteFilterChange()">
+                                <option value="ALL">== සියලුම මාර්ග ==</option>
+                            </select>
+                        </div>
+                        <div class="form-group" style="flex:1;">
+                            <label for="shop-select">කඩය (Shop Name):</label>
+                            <select id="shop-select" required></select>
+                        </div>
+                    </div>
+                    <input type="hidden" id="sales-batch-no" value="">
+
+
+                    <!-- Dynamic Sales Items Rows Container -->
+                    <div id="sales-items-container"></div>
+
+                    <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+                        <button type="button" class="btn btn-secondary" onclick="addSalesItemRow()" style="flex:1;">➕ තව Item එකක් එකතු කරන්න</button>
+                        <button type="button" class="btn" onclick="repeatLastBillForShop()" style="flex:1; background:var(--primary-soft); color:var(--primary-color); border:1px solid var(--border-color);">🔄 පෙර බිල ගන්න (Repeat Last)</button>
+                    </div>
+
+                    <div class="form-group">
+                        <label>ගනුදෙනු වර්ගය:</label>
+                        <div class="radio-group">
+                            <label class="radio-label"><input type="radio" name="payment-method" value="Cash" checked onchange="onPaymentMethodChange()"> මුදල් (Cash)</label>
+                            <label class="radio-label"><input type="radio" name="payment-method" value="Credit" onchange="onPaymentMethodChange()"> ණය (Credit)</label>
+                            <label class="radio-label"><input type="radio" name="payment-method" value="Partial" onchange="onPaymentMethodChange()"> භාගික (Partial)</label>
+                        </div>
+                    </div>
+                    <div id="partial-payment-wrap" class="partial-pay-box hidden">
+                        <div class="form-group-row" style="align-items:center;">
+                            <div class="form-group" style="flex:1; margin-bottom:0;">
+                                <label for="sales-paid-amount">අතට ගෙවූ මුදල (Paid Cash - රු.):</label>
+                                <input type="number" id="sales-paid-amount" min="0" step="0.01" placeholder="0.00" oninput="updateLiveTotal()">
+                            </div>
+                            <div class="form-group" style="flex:1; margin-bottom:0;">
+                                <label>ඉතිරි ණය (Credit Balance):</label>
+                                <div id="partial-credit-preview" style="font-weight:800; color:#c62828; font-size:1rem; padding:8px 0;">රු. 0.00</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>ශුද්ධ මුළු මුදල (Net Total):</label>
+                        <div id="total-price-display" class="total-highlight">රු. 0.00</div>
+                    </div>
+                    <button type="submit" id="sales-submit-btn" class="btn btn-success">දත්ත ඇතුළත් කර බිල සාදන්න</button>
+                    <button type="button" id="sales-cancel-btn" class="btn btn-danger hidden" onclick="resetSalesForm()" style="margin-top:5px;">අවලංගු කරන්න</button>
+                </form>
+
+                <!-- 5. Bill Preview with WhatsApp, SMS, PDF, Print -->
+                <div id="bill-preview-wrapper" class="hidden" style="margin-top: 20px;">
+                    <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+                        <button id="send-wa-btn" class="btn btn-secondary" style="background:#25D366; color:white; flex:1;" onclick="shareBillWA()">💬 WhatsApp</button>
+                        <button id="send-sms-btn" class="btn btn-secondary" style="background:#0288d1; color:white; flex:1;" onclick="shareBillSMS()">📱 SMS</button>
+                        <button id="pdf-btn" class="btn btn-secondary" style="background:#d32f2f; color:white; flex:1;" onclick="downloadBillPDF()">📄 PDF Download</button>
+                        <button id="print-btn" class="btn btn-secondary" style="background:#555; color:white; flex:1;" onclick="printBillDirect()">🖨️ Print</button>
+                        <button id="thermal-print-btn" class="btn btn-secondary" style="background:#12304a; color:white; flex:1;" onclick="printThermal58mm()">🧾 58mm Thermal</button>
+                    </div>
+                    <div id="printable-bill" class="bill-invoice-container"></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>📜 විකුණුම් ඉතිහාසය</h3>
+                <div class="voice-input-wrap" style="max-width:430px; margin-bottom:10px;"><input type="search" id="sales-search-input" class="search-bar-input" placeholder="🔍 කඩය, බිල් අංකය, දිනය හෝ භාණ්ඩය අනුව සොයන්න..." oninput="renderSalesTable()"><button type="button" class="voice-mic-btn" title="කටහඬින් සොයන්න" onclick="startVoiceInput('sales-search-input', this)">🎤</button></div>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr><th>බිල් අංකය</th><th>දිනය</th><th>වේලාව</th><th>කඩය</th><th>භාණ්ඩ විස්තරය</th><th>Return</th><th>Free</th><th>මුළු මුදල</th><th>ක්‍රියා</th></tr>
+                        </thead>
+                        <tbody id="sales-table-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: Credit Book -->
+        <div id="tab-credit" class="tab-content">
+            <div class="summary-grid" style="margin-bottom:15px;">
+                <div class="summary-box filter-outstanding">
+                    <h4>මුළු ලැබීමට ඇති ණය ප්‍රමාණය</h4>
+                    <p id="credit-total-pending">රු. 0.00</p>
+                </div>
+                <div class="summary-box filter-sales">
+                    <h4>ණය ගෙවීමට ඇති කඩ ප්‍රමාණය</h4>
+                    <p id="credit-shop-count">0</p>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>💳 ණය පියවීම සහ කළමනාකරණය</h3>
+                <form id="credit-payment-form" style="margin-bottom:15px; background:#fff8e1; padding:10px; border-radius:6px;">
+                    <div class="form-group-row">
+                        <div class="form-group" style="flex:1;">
+                            <label>දිනය:</label>
+                            <input type="date" id="credit-pay-date" required>
+                        </div>
+                        <div class="form-group" style="flex:1;">
+                            <label>ණය තිබෙන කඩය:</label>
+                            <select id="credit-shop-select" required></select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>පියවූ මුදල (රු.):</label>
+                        <input type="number" id="credit-pay-amount" step="0.01" min="0.01" placeholder="0.00" required>
+                    </div>
+                    <button type="submit" class="btn btn-success">ණය පියවීම සටහන් කරන්න</button>
+                </form>
+
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr><th>ණය වූ දිනය</th><th>කඩය</th><th>මුල් ණය මුදල</th><th>ගෙවූ දිනය</th><th>ගෙවූ ප්‍රමාණය</th><th>ඉතිරි ණය ශේෂය</th><th>Statement</th></tr>
+                        </thead>
+                        <tbody id="credit-table-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 4: Stock & Expenses -->
+        <div id="tab-stock-expense" class="tab-content">
+            <div class="grid-container">
+                <div class="card">
+                    <h3 id="stock-form-title">📦 නිෂ්පාදන තොග ඇතුළත් කිරීම</h3>
+                    <form id="stock-form">
+                        <input type="hidden" id="edit-stock-id">
+                        <div class="form-group-row">
+                            <div class="form-group" style="flex:1;">
+                                <label>දිනය:</label>
+                                <input type="date" id="stock-date" onchange="onStockProductionDateChange()" required>
+                            </div>
+                            <div class="form-group" style="flex:1;">
+                                <label>Batch No:</label>
+                                <input type="text" id="stock-batch-no" placeholder="Batch No" required>
+                            </div>
+                        </div>
+                        <div class="form-group-row">
+                            <div class="form-group" style="flex:1;">
+                                <label>භාණ්ඩය:</label>
+                                <select id="stock-item-select" onchange="onStockItemSelectChange()" required></select>
+                            </div>
+                            <div class="form-group" style="flex:1;">
+                                <label>Exp. Date:</label>
+                                <input type="date" id="stock-exp-date" required>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>එකතු කළ Qty (S / M / L / Tray):</label>
+                            <div class="form-group-row">
+                                <input type="number" id="stock-qty-s" min="0" value="0" placeholder="S" required>
+                                <input type="number" id="stock-qty-m" min="0" value="0" placeholder="M" required>
+                                <input type="number" id="stock-qty-l" min="0" value="0" placeholder="L" required>
+                                <input type="number" id="stock-qty-tray" min="0" value="0" placeholder="Tray" required>
+                            </div>
+                        </div>
+                        <div class="form-group-row">
+                            <div class="form-group" style="flex:1;">
+                                <label>නිෂ්පාදන වියදම (රු.):</label>
+                                <input type="number" id="stock-cost" step="0.01" value="0">
+                            </div>
+                            <div class="form-group" style="flex:1;">
+                                <label>Damage Qty (S / M / L):</label>
+                                <div class="form-group-row">
+                                    <input type="number" id="stock-dmg-s" min="0" value="0" placeholder="S">
+                                    <input type="number" id="stock-dmg-m" min="0" value="0" placeholder="M">
+                                    <input type="number" id="stock-dmg-l" min="0" value="0" placeholder="L">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Sample තියාගත් ප්‍රමාණය (S / M / L / Tray):</label>
+                            <div class="form-group-row">
+                                <input type="number" id="stock-sample-s" min="0" value="0" placeholder="S">
+                                <input type="number" id="stock-sample-m" min="0" value="0" placeholder="M">
+                                <input type="number" id="stock-sample-l" min="0" value="0" placeholder="L">
+                            </div>
+                        </div>
+                        <button type="submit" id="stock-submit-btn" class="btn btn-success">තොගය එකතු කරන්න</button>
+                        <button type="button" id="stock-cancel-btn" class="btn btn-danger hidden" onclick="resetStockForm()" style="margin-top:5px;">අවලංගු කරන්න</button>
+                    </form>
+                    
+                    <h4 style="margin-top:15px;">📊 වත්මන් තොග ශේෂය</h4>
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr><th>භාණ්ඩය</th><th>S</th><th>M</th><th>L</th><th>Tray</th></tr>
+                            </thead>
+                            <tbody id="stock-overview-body"></tbody>
+                        </table>
+                    </div>
+
+                    <h4 style="margin-top:10px;">📜 තොග එකතු කිරීමේ ඉතිහාසය</h4>
+                    <div class="voice-input-wrap" style="max-width:430px; margin-bottom:10px;"><input type="search" id="stock-search-input" class="search-bar-input" placeholder="🔍 Batch No, භාණ්ඩය හෝ දිනය අනුව සොයන්න..." oninput="renderStockHistory()"><button type="button" class="voice-mic-btn" title="කටහඬින් සොයන්න" onclick="startVoiceInput('stock-search-input', this)">🎤</button></div>
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr><th>දිනය</th><th>Batch</th><th>භාණ්ඩය</th><th>Exp. Date</th><th>එකතු කළ Qty / Damage Qty</th><th>ක්‍රියා</th></tr>
+                            </thead>
+                            <tbody id="stock-history-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3 id="expense-form-title">💸 වියදම් සටහන</h3>
+                    <form id="expense-form">
+                        <input type="hidden" id="edit-expense-id">
+                        <div class="form-group">
+                            <label>දිනය:</label>
+                            <input type="date" id="expense-date" required>
+                        </div>
+                        <div class="form-group">
+                            <label>වියදම් කාණ්ඩය (Category):</label>
+                            <select id="expense-category" required>
+                                <option value="අමුද්‍රව්‍ය (Raw Materials)">අමුද්‍රව්‍ය (Raw Materials)</option>
+                                <option value="ඉන්ධන / ප්‍රවාහන (Fuel & Transport)">ඉන්ධන / ප්‍රවාහන (Fuel & Transport)</option>
+                                <option value="ඇසුරුම් (Packaging)">ඇසුරුම් (Packaging)</option>
+                                <option value="විදුලි / ජල (Electricity & Water)">විදුලි / ජල (Electricity & Water)</option>
+                                <option value="වැටුප් (Labour / Salary)">වැටුප් (Labour / Salary)</option>
+                                <option value="නඩත්තු (Maintenance)">නඩත්තු (Maintenance)</option>
+                                <option value="වෙනත් (Other)">වෙනත් (Other)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>විස්තරය:</label>
+                            <div class="voice-input-wrap"><input type="text" id="expense-desc" placeholder="උදා: ප්‍රවාහන" required><button type="button" class="voice-mic-btn" title="කටහඬින් ඇතුළත් කරන්න" onclick="startVoiceInput('expense-desc', this)">🎤</button></div>
+                        </div>
+                        <div class="form-group">
+                            <label>වටිනාකම (රු.):</label>
+                            <input type="number" id="expense-amount" step="0.01" min="0.01" placeholder="0.00" required>
+                        </div>
+                        <button type="submit" id="expense-submit-btn" class="btn btn-success">වියදම සටහන් කරන්න</button>
+                        <button type="button" id="expense-cancel-btn" class="btn btn-danger hidden" onclick="resetExpenseForm()" style="margin-top:5px;">අවලංගු කරන්න</button>
+                    </form>
+                    <div class="table-responsive" style="margin-top:15px;">
+                        <table>
+                            <thead>
+                                <tr><th>දිනය</th><th>කාණ්ඩය</th><th>විස්තරය</th><th>වටිනාකම</th><th>ක්‍රියා</th></tr>
+                            </thead>
+                            <tbody id="expense-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB: Vehicle Loading & Reconciliation -->
+        <div id="tab-vehicle" class="tab-content">
+            <div class="grid-container">
+                <div class="card">
+                    <h3 id="veh-form-title">🚚 වාහනයට තොග පැටවීම (Vehicle Loading)</h3>
+                    <form id="vehicle-load-form">
+                        <input type="hidden" id="edit-veh-id">
+                        <div class="form-group-row">
+                            <div class="form-group" style="flex:1;">
+                                <label>දිනය (Date):</label>
+                                <input type="date" id="veh-date" required>
+                            </div>
+                            <div class="form-group" style="flex:1;">
+                                <label>මාර්ගය / සටහන (Route):</label>
+                                <input type="text" id="veh-route" list="route-suggestions" placeholder="උදා: කුරුණෑගල / වාරියපොළ">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>භාණ්ඩය (Product):</label>
+                            <select id="veh-prod-select" required></select>
+                        </div>
+                        <div class="form-group">
+                            <label>වාහනයට පැටවූ ප්‍රමාණය (S / M / L / Tray):</label>
+                            <div class="form-group-row">
+                                <input type="number" id="veh-qty-s" min="0" value="0" placeholder="S">
+                                <input type="number" id="veh-qty-m" min="0" value="0" placeholder="M">
+                                <input type="number" id="veh-qty-l" min="0" value="0" placeholder="L">
+                                <input type="number" id="veh-qty-tray" min="0" value="0" placeholder="Tray">
+                            </div>
+                        </div>
+                        <button type="submit" id="veh-submit-btn" class="btn btn-success">වාහන තොගය සටහන් කරන්න</button>
+                        <button type="button" id="veh-cancel-btn" class="btn btn-danger hidden" onclick="resetVehicleForm()" style="margin-top:5px;">අවලංගු කරන්න</button>
+                    </form>
+
+                    <h4 style="margin-top:15px;">📜 පැටවූ තොග ඉතිහාසය</h4>
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr><th>දිනය</th><th>මාර්ගය</th><th>භාණ්ඩය</th><th>පැටවූ (S/M/L/Tray)</th><th>ක්‍රියා</th></tr>
+                            </thead>
+                            <tbody id="vehicle-history-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px;">
+                        <h3 style="margin:0;">📊 දෛනික වාහන තොග සැසඳුම</h3>
+                        <input type="date" id="veh-recon-date" onchange="renderVehicleReconciliation()" style="width:auto; min-width:150px;">
+                    </div>
+                    <p style="font-size:0.78rem; color:var(--muted-color); margin-bottom:10px;">
+                        පැටවූ තොගයෙන් අදාළ දිනයේ විකුණූ (Qty + Return + Tray) ප්‍රමාණය අඩු කර වාහනයේ ඉතිරි විය යුතු තොගය පෙන්වයි.
+                    </p>
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr><th>භාණ්ඩය</th><th>පැටවූ (Loaded)</th><th>නිකුත් කළ (Issued)</th><th>ඉතිරි විය යුතු (Remaining)</th></tr>
+                            </thead>
+                            <tbody id="vehicle-recon-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB: Raw Materials & Suppliers -->
+        <div id="tab-raw-materials" class="tab-content">
+            <div class="grid-container">
+                <div class="card">
+                    <h3 id="rm-form-title">🧱 අමුද්‍රව්‍ය තොග (Raw Materials)</h3>
+                    <form id="raw-material-form">
+                        <input type="hidden" id="edit-rm-id">
+                        <div class="form-group-row">
+                            <div class="form-group" style="flex:2;">
+                                <label>අමුද්‍රව්‍යයේ නම:</label>
+                                <input type="text" id="rm-name" placeholder="උදා: හකුරු, පොල්කිරි, කප්, පියන්" required>
+                            </div>
+                            <div class="form-group" style="flex:1;">
+                                <label>ඒකකය (Unit):</label>
+                                <select id="rm-unit">
+                                    <option value="kg">kg</option>
+                                    <option value="g">g</option>
+                                    <option value="L">L</option>
+                                    <option value="ml">ml</option>
+                                    <option value="pcs">pcs</option>
+                                    <option value="packs">packs</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-group-row">
+                            <div class="form-group" style="flex:1;">
+                                <label>වත්මන් තොගය (Qty):</label>
+                                <input type="number" id="rm-qty" min="0" step="0.01" value="0" required>
+                            </div>
+                            <div class="form-group" style="flex:1;">
+                                <label>අවම සීමාව (Low Stock):</label>
+                                <input type="number" id="rm-min" min="0" step="0.01" value="5">
+                            </div>
+                        </div>
+                        <button type="submit" id="rm-submit-btn" class="btn btn-success">අමුද්‍රව්‍යය සුරකින්න</button>
+                        <button type="button" id="rm-cancel-btn" class="btn btn-danger hidden" onclick="resetRawMaterialForm()" style="margin-top:5px;">අවලංගු කරන්න</button>
+                    </form>
+
+                    <h4 style="margin-top:15px;">📦 අමුද්‍රව්‍ය තොග ශේෂය</h4>
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr><th>අමුද්‍රව්‍යය</th><th>ඉතිරි තොගය</th><th>තොග +/-</th><th>ක්‍රියා</th></tr>
+                            </thead>
+                            <tbody id="raw-materials-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>🏭 සැපයුම්කරුවන් සහ ණය (Suppliers & Credit)</h3>
+                    <form id="supplier-bill-form" style="margin-bottom:14px;">
+                        <div class="form-group-row">
+                            <div class="form-group" style="flex:1;">
+                                <label>දිනය:</label>
+                                <input type="date" id="sup-date" required>
+                            </div>
+                            <div class="form-group" style="flex:1;">
+                                <label>සැපයුම්කරුගේ නම:</label>
+                                <input type="text" id="sup-name" placeholder="Supplier Name" required>
+                            </div>
+                        </div>
+                        <div class="form-group-row">
+                            <div class="form-group" style="flex:2;">
+                                <label>මිලදී ගත් දේ (Item / Note):</label>
+                                <input type="text" id="sup-item" placeholder="උදා: හකුරු 20kg" required>
+                            </div>
+                            <div class="form-group" style="flex:1;">
+                                <label>වටිනාකම (රු.):</label>
+                                <input type="number" id="sup-amount" min="0.01" step="0.01" placeholder="0.00" required>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>ගෙවීම් ක්‍රමය:</label>
+                            <select id="sup-payment">
+                                <option value="Credit">ණයට (Credit)</option>
+                                <option value="Cash">මුදල් (Cash)</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-success">සැපයුම් බිල සටහන් කරන්න</button>
+                    </form>
+
+                    <form id="supplier-pay-form" style="background:#fff8e1; padding:10px; border-radius:8px; margin-bottom:14px;">
+                        <h4 style="margin-bottom:8px;">💵 සැපයුම්කරුට ණය ගෙවීම</h4>
+                        <div class="form-group-row">
+                            <div class="form-group" style="flex:1;">
+                                <label>දිනය:</label>
+                                <input type="date" id="sup-pay-date" required>
+                            </div>
+                            <div class="form-group" style="flex:1;">
+                                <label>සැපයුම්කරු:</label>
+                                <select id="sup-pay-select" required></select>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>ගෙවූ මුදල (රු.):</label>
+                            <input type="number" id="sup-pay-amount" min="0.01" step="0.01" placeholder="0.00" required>
+                        </div>
+                        <button type="submit" class="btn btn-secondary" style="width:100%;">ගෙවීම සටහන් කරන්න</button>
+                    </form>
+
+                    <h4>📋 ගෙවිය යුතු සැපයුම්කරු ණය ශේෂය</h4>
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr><th>සැපයුම්කරු</th><th>මුළු ණය</th><th>ගෙවූ</th><th>ගෙවිය යුතු ඉතිරිය</th></tr>
+                            </thead>
+                            <tbody id="supplier-balances-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB: Return & Damage (3. Edit පහසුකම සහිතව) -->
+        <div id="tab-returns" class="tab-content">
+            <div class="card">
+                <h3 id="ret-form-title">🔄 Return & Damage සටහන් කිරීම</h3>
+                <div class="summary-grid" style="margin-bottom:15px;">
+                    <div class="summary-box filter-return">
+                        <h4>මුළු Return ප්‍රමාණය</h4>
+                        <p id="ret-dash-returns">0</p>
+                    </div>
+                    <div class="summary-box filter-profit">
+                        <h4>මුළු Damage ප්‍රමාණය</h4>
+                        <p id="ret-dash-damages">0</p>
+                    </div>
+                </div>
+                <form id="return-damage-form">
+                    <input type="hidden" id="edit-ret-id">
+                    <div class="form-group-row">
+                        <div class="form-group" style="flex:1;">
+                            <label>දිනය:</label>
+                            <input type="date" id="ret-date" required>
+                        </div>
+                        <div class="form-group" style="flex:1;">
+                            <label>Batch No:</label>
+                            <select id="ret-batch"><option value="">== Batch No ==</option></select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>කඩය තෝරන්න:</label>
+                        <select id="ret-shop-select" required></select>
+                    </div>
+                    <div class="form-group">
+                        <label>භාණ්ඩය තෝරන්න:</label>
+                        <select id="ret-prod-select" required></select>
+                    </div>
+                    <div class="form-group"><label>Return / Damage / මුදල් ආපසු දීම:</label>
+                      <select id="ret-type" required><option value="Return">Return</option><option value="Damage">Damage</option><option value="Refund">මුදල් ආපසු දීම (Refund)</option></select>
+                    </div><div class="form-group" id="refund-amount-wrap" hidden><label>ආපසු දුන් මුදල (රු.):</label><input id="ret-refund-amount" type="number" min="0.01" step="0.01" value="" placeholder="Refund amount"></div>
+                    <div class="form-group" id="return-qty-wrap">
+                        <label>ප්‍රමාණය (S / M / L / Tray):</label>
+                        <div class="form-group-row">
+                            <input type="number" id="ret-qty-s" min="0" value="0" placeholder="S">
+                            <input type="number" id="ret-qty-m" min="0" value="0" placeholder="M">
+                            <input type="number" id="ret-qty-l" min="0" value="0" placeholder="L">
+                            <input type="number" id="ret-qty-tray" min="0" value="0" placeholder="Tray">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>සටහන (Note):</label>
+                        <div class="voice-input-wrap"><input type="text" id="ret-note" placeholder="Return / Damage සටහන"><button type="button" class="voice-mic-btn" title="කටහඬින් ඇතුළත් කරන්න" onclick="startVoiceInput('ret-note', this)">🎤</button></div>
+                    </div>
+
+                    <button type="submit" id="ret-submit-btn" class="btn btn-success">දත්ත සටහන් කරන්න</button>
+                    <button type="button" id="ret-cancel-btn" class="btn btn-danger hidden" onclick="resetReturnDamageForm()" style="margin-top:5px;">අවලංගු කරන්න</button>
+                </form>
+
+                <h4 style="margin-top:15px;">📜 Return & Damage ඉතිහාසය</h4>
+                <div class="voice-input-wrap" style="max-width:430px; margin-bottom:10px;"><input type="search" id="return-search-input" class="search-bar-input" placeholder="🔍 කඩය, Batch, භාණ්ඩය හෝ සටහන අනුව සොයන්න..." oninput="renderReturnDamageTable()"><button type="button" class="voice-mic-btn" title="කටහඬින් සොයන්න" onclick="startVoiceInput('return-search-input', this)">🎤</button></div>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr><th>දිනය</th><th>Batch</th><th>කඩය</th><th>භාණ්ඩය</th><th>ප්‍රමාණය (S/M/L/Tray)</th><th>වර්ගය / Refund</th><th>සටහන</th><th>ක්‍රියා</th></tr>
+                        </thead>
+                        <tbody id="return-damage-table-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB: New Orders (2. දුරකථන අංකය සහ Edit පහසුකම සහිතව) -->
+        <div id="tab-orders" class="tab-content">
+            <div class="card">
+                <h3 id="order-form-title">📋 New Orders කළමනාකරණය</h3>
+                <div id="order-near-alerts" style="margin-bottom:15px;"></div>
+
+                <form id="order-form">
+                    <input type="hidden" id="edit-order-id">
+                    <div class="form-group-row">
+                        <div class="form-group" style="flex:1;">
+                            <label>අවශ්‍ය දිනය (Required Date):</label>
+                            <input type="date" id="order-req-date" required>
+                        </div>
+                        <div class="form-group" style="flex:1;">
+                            <label>නම (Customer / Shop):</label>
+                            <input type="text" id="order-customer" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>භාණ්ඩය තෝරන්න:</label>
+                        <select id="order-prod-select" required></select>
+                    </div>
+                    <div class="form-group">
+                        <label>ප්‍රමාණය (S / M / L / Tray):</label>
+                        <div class="form-group-row">
+                            <input type="number" id="order-qty-s" min="0" value="0" placeholder="S">
+                            <input type="number" id="order-qty-m" min="0" value="0" placeholder="M">
+                            <input type="number" id="order-qty-l" min="0" value="0" placeholder="L">
+                            <input type="number" id="order-qty-tray" min="0" value="0" placeholder="Tray">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:bold;">
+                            <input type="checkbox" id="order-has-special-price" style="width:auto;" onchange="toggleOrderSpecialPrice()">
+                            විශේෂ මිලක් තියෙනවද? (Special Price)
+                        </label>
+                    </div>
+                    <div id="order-special-price-box" class="hidden" style="background:#f1f1f1; padding:10px; border-radius:6px; margin-bottom:10px;">
+                        <label style="font-weight:bold;">විශේෂ මිල ගණන් (Special Item Prices):</label>
+                        <div class="form-group-row" style="margin-top:6px;">
+                            <input type="number" id="order-sp-s" min="0" step="0.01" placeholder="S විශේෂ මිල">
+                            <input type="number" id="order-sp-m" min="0" step="0.01" placeholder="M විශේෂ මිල">
+                            <input type="number" id="order-sp-l" min="0" step="0.01" placeholder="L විශේෂ මිල">
+                            <input type="number" id="order-sp-tray" min="0" step="0.01" placeholder="Tray විශේෂ මිල">
+                        </div>
+                    </div>
+                    <div class="form-group-row">
+                        <div class="form-group" style="flex:1;">
+                            <label>Location (ලිපිනය / ස්ථානය):</label>
+                            <input type="text" id="order-location" placeholder="ස්ථානය">
+                        </div>
+                        <div class="form-group" style="flex:1;">
+                            <label>දුරකථන අංකය (Phone):</label>
+                            <input type="text" id="order-phone" inputmode="numeric" placeholder="දුරකථන අංකය" oninput="this.value=this.value.replace(/[^0-9]/g,'')">
+                        </div>
+                    </div>
+                    <button type="submit" id="order-submit-btn" class="btn btn-success">Order එක සටහන් කරන්න</button>
+                    <button type="button" id="order-cancel-btn" class="btn btn-danger hidden" onclick="resetOrderForm()" style="margin-top:5px;">අවලංගු කරන්න</button>
+                </form>
+
+                <h4 style="margin-top:15px;">📜 Orders ලැයිස්තුව (දිනය අනුව)</h4>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr><th>අවශ්‍ය දිනය</th><th>නම</th><th>දුරකථන</th><th>භාණ්ඩය</th><th>S / M / L / Tray</th><th>Location</th><th>ක්‍රියා</th></tr>
+                        </thead>
+                        <tbody id="orders-table-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 5: Monthly P&L -->
+        <div id="tab-pnl" class="tab-content">
+            <div class="card">
+                <h3>📅 මාසික P&L වාර්තාව</h3>
+                <div class="form-group-row" style="max-width:560px; margin-bottom:10px;">
+                    <div class="form-group" style="flex:1;">
+                        <label>මාසය තෝරන්න (Month):</label>
+                        <input type="month" id="pnl-month-select">
+                    </div>
+                    <div class="form-group" style="flex:1;">
+                        <label>භාණ්ඩය අනුව තෝරන්න:</label>
+                        <select id="pnl-product-filter-select"></select>
+                    </div>
+                </div>
+                <div id="pnl-report-container" class="table-responsive"></div>
+            </div>
+        </div>
+
+        <!-- TAB 6: Settings (1. නව කඩයක් එකතු කිරීමේ Layout එක) -->
+<div id="tab-upgrade" class="tab-content">
+ <div class="card"><h2>⚙️ සැකසුම් (Offline Business Tools)</h2><p id="erp-storage-status" role="status">Local-first storage. Export backups regularly.</p>
+ <div class="erp-actions"><button class="btn" onclick="backupData()">💾 Export JSON Backup</button><button class="btn" onclick="triggerRestoreData()">♻️ Restore Backup</button><button class="btn" onclick="ERP4.exportAllCSV()">📊 Export CSV Reports</button><button class="btn" onclick="ERP4.printReport()">🖨️ Print / Save PDF</button><button class="btn" onclick="ERP4.snapshotNow()">🗄️ Save IndexedDB Snapshot</button></div>
+ <p>⚠️ IndexedDB is an additional local snapshot, not automatic cross-device sync. Browser deletion can remove both stores. Keep external JSON backups.</p>
+ </div>
+ <div class="card" id="firebase-sync-card" style="border-left: 5px solid #ff9800 !important;">
+   <h3>🔥 Firebase Realtime Database Sync (Cloud Backup)</h3>
+   <p id="fb-sync-status" role="status" style="font-size:0.85rem; font-weight:700; color:var(--primary-color); margin-bottom:10px;">☁️ Firebase තවම සම්බන්ධ කර නැත (Offline Mode).</p>
+   <div class="form-group">
+     <label for="fb-db-url">Firebase Database URL:</label>
+     <input type="url" id="fb-db-url" placeholder="https://your-project-default-rtdb.asia-southeast1.firebasedatabase.app">
+   </div>
+   <div class="form-group-row">
+     <div class="form-group" style="flex:1;">
+       <label for="fb-node-path">Sync Path / Workspace නම:</label>
+       <input type="text" id="fb-node-path" value="smart_erp_data" placeholder="smart_erp_data">
+     </div>
+     <div class="form-group" style="flex:1;">
+       <label for="fb-auth-token">Auth Token / Secret (අත්‍යවශ්‍ය නොවේ):</label>
+       <input type="password" id="fb-auth-token" autocomplete="off" placeholder="Optional">
+     </div>
+   </div>
+   <div class="form-group" style="margin-bottom:8px;">
+     <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:600;">
+       <input type="checkbox" id="fb-auto-push" style="width:auto;" checked>
+       දත්ත වෙනස් වන විට ස්වයංක්‍රීයව Firebase වෙත Sync කරන්න (Auto-Sync)
+     </label>
+     <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:600; margin-top:6px;">
+       <input type="checkbox" id="fb-auto-pull" style="width:auto;" checked>
+       ඇතුළු වන විට Cloud හි අලුත් දත්ත තිබේ නම් පරීක්ෂා කරන්න (Check on Login)
+     </label>
+   </div>
+   <div class="erp-actions">
+     <button type="button" class="btn btn-success" style="width:auto;" onclick="FBSync.saveConfig()">💾 සැකසුම් සුරකින්න</button>
+     <button type="button" class="btn btn-secondary" onclick="FBSync.testConnection()">🔌 පරීක්ෂා කරන්න (Test)</button>
+     <button type="button" class="btn" style="background:#0288d1; color:#fff;" onclick="FBSync.pushNow(true)">☁️ දැන් Sync කරන්න (Push)</button>
+     <button type="button" class="btn" style="background:#2e7d32; color:#fff;" onclick="FBSync.pullNow(true)">⬇️ Cloud වෙතින් ගන්න (Pull)</button>
+     <button type="button" class="btn btn-danger" onclick="FBSync.clearConfig()">🗑️ ඉවත් කරන්න</button>
+   </div>
+   <p style="font-size:0.78rem; color:var(--muted-color); margin-top:6px;">🔒 ආරක්ෂාව සඳහා ඔබගේ Admin Login Password කිසිවිටෙක Firebase වෙත නොයැවේ. Internet නැති විට වෙනස්කම් සුරැකී, Internet ආ විගස ස්වයංක්‍රීයව Sync වේ.</p>
+ </div>
+ <div class="card"><h3>📈 Business Overview</h3><label>Report month <input type="month" id="erp4-month" onchange="ERP4.render()"></label><div id="erp4-summary" class="erp-metrics"></div><div id="erp4-trend" class="table-responsive"></div><p>Profit is an estimate based on recorded batch unit costs; unallocated costs are disclosed.</p></div>
+ <div class="card"><h3>📦 Low Stock / Expiry Alerts</h3><label>Low-stock threshold <input id="erp4-threshold" type="number" min="0" value="10" onchange="ERP4.setThreshold(this.value)"></label><div id="erp4-alerts" class="table-responsive"></div></div>
+ <div class="card"><h3>💳 Credit Due Dates</h3><p>Set a due date for each shop. Outstanding credit continues to use the existing credit ledger.</p><div class="erp-actions"><select id="erp4-credit-shop"></select><input type="date" id="erp4-credit-due"><button class="btn" onclick="ERP4.saveDue()">Save Due Date</button></div><div id="erp4-credit" class="table-responsive"></div></div>
+ <div class="card"><h3>🏭 Production Costing</h3><p>Save detailed costs per batch. Existing stock history and sales are preserved.</p><div class="erp-actions"><select id="erp4-batch"></select><input id="erp4-material" type="number" min="0" step="0.01" placeholder="Materials Rs."><input id="erp4-pack" type="number" min="0" step="0.01" placeholder="Packaging Rs."><input id="erp4-labour" type="number" min="0" step="0.01" placeholder="Labour Rs."><input id="erp4-overhead" type="number" min="0" step="0.01" placeholder="Overhead Rs."><button class="btn" onclick="ERP4.saveCost()">Save Batch Cost</button></div><div id="erp4-costs" class="table-responsive"></div></div>
+ <div class="card"><h3>🧾 Invoice Tools</h3><p>Select an existing invoice to print. Browser print offers Save as PDF when supported.</p><div class="erp-actions"><select id="erp4-invoice"></select><button class="btn" onclick="ERP4.printInvoice()">Print / PDF Invoice</button></div></div>
+ <div class="card"><h3>🔍 Audit & Validation</h3><div class="erp-actions"><button class="btn" onclick="ERP4.validate()">Validate Records</button><button class="btn" onclick="ERP4.exportAudit()">Export Audit CSV</button></div><div id="erp4-validation"></div><div id="erp4-audit" class="table-responsive"></div></div>
+
+ <div class="card">
+                    <h3>🔐 Admin Security</h3>
+                    <p style="font-size:0.85rem; color:#666; margin-bottom:10px;">Admin password එක browser එකේ plain text ලෙස save නොකර salted password hash එකක් ලෙස ආරක්ෂා කරයි.</p>
+                    <form id="change-password-form">
+                        <div class="form-group">
+                            <label>දැනට භාවිතා කරන Password:</label>
+                            <input type="password" id="current-admin-password" autocomplete="current-password" required>
+                        </div>
+                        <div class="form-group">
+                            <label>නව Password (අවම අක්ෂර 6):</label>
+                            <input type="password" id="new-admin-password" minlength="6" autocomplete="new-password" required>
+                        </div>
+                        <div class="form-group">
+                            <label>නව Password නැවත:</label>
+                            <input type="password" id="confirm-admin-password" minlength="6" autocomplete="new-password" required>
+                        </div>
+                        <button type="submit" class="btn btn-secondary">🔐 Password වෙනස් කරන්න</button>
+                        <p id="password-change-status" style="font-size:0.85rem; margin-top:8px;"></p>
+                    </form>
+                </div>
+ </div>
+        <div id="tab-settings" class="tab-content">
+            <div class="grid-container">
+                <div class="card">
+                    <h3 id="product-form-title">⚙️ නව භාණ්ඩ එකතු කිරීම</h3>
+                    <form id="add-product-form">
+                        <input type="hidden" id="edit-prod-key">
+                        <div class="form-group">
+                            <label>දිනය:</label>
+                            <input type="date" id="new-prod-date" required>
+                        </div>
+                        <div class="form-group">
+                            <label>නම:</label>
+                            <input type="text" id="new-prod-name" required>
+                        </div>
+                        <div class="form-group">
+                            <label>භාණ්ඩයේ ඡායාරූපය:</label>
+                            <input type="file" id="new-prod-img" accept="image/*">
+                        </div>
+                        <div class="form-group">
+                            <label>සාමාන්‍ය විකිණුම් මිල (රු.):</label>
+                            <div class="form-group-row">
+                                <input type="number" id="new-prod-price-s" step="0.01" placeholder="S මිල" required>
+                                <input type="number" id="new-prod-price-m" step="0.01" placeholder="M මිල" required>
+                                <input type="number" id="new-prod-price-l" step="0.01" placeholder="L මිල" required>
+                                <input type="number" id="new-prod-price-tray" min="0" step="0.01" placeholder="Tray මිල" required>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>කල්ඉකුත් වන දින ගණන:</label>
+                            <input type="number" id="new-prod-expiry" min="1" required>
+                        </div>
+                        <button type="submit" id="add-prod-btn" class="btn btn-secondary">භාණ්ඩය එකතු කරන්න</button>
+                        <button type="button" id="cancel-prod-edit" class="btn btn-danger hidden" onclick="resetProductForm()" style="margin-top:5px;">අවලංගු කරන්න</button>
+                    </form>
+                    <div class="table-responsive" style="margin-top:15px;">
+                        <table>
+                            <thead>
+                                <tr><th>Image</th><th>භාණ්ඩය</th><th>මිල (S/M/L/Tray)</th><th>Expiry</th><th>ක්‍රියා</th></tr>
+                            </thead>
+                            <tbody id="products-settings-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 1. Shop Settings Layout Requirement -->
+                <div class="card">
+                    <h3 id="shop-form-title">🏪 නව කඩයක් එකතු කිරීම</h3>
+                    <form id="add-shop-form">
+                        <input type="hidden" id="edit-shop-index" value="-1">
+                        
+                        <!-- දිනය | කඩයේ නම -->
+                        <div class="form-group-row">
+                            <div class="form-group" style="flex:1;">
+                                <label>දිනය (Date):</label>
+                                <input type="date" id="new-shop-date" required>
+                            </div>
+                            <div class="form-group" style="flex:1;">
+                                <label>කඩයේ නම:</label>
+                                <input type="text" id="new-shop-name" required>
+                            </div>
+                        </div>
+
+                        <!-- දුරකථන අංකය | Location -->
+                        <div class="form-group-row">
+                            <div class="form-group" style="flex:1;">
+                                <label>දුරකථන අංකය:</label>
+                                <input type="text" id="new-shop-phone" inputmode="numeric" oninput="this.value=this.value.replace(/[^0-9]/g,'')">
+                            </div>
+                            <div class="form-group" style="flex:1;">
+                                <label>Location (ස්ථානය):</label>
+                                <input type="text" id="new-shop-location" placeholder="නගරය / ලිපිනය">
+                            </div>
+                        </div>
+
+                        <!-- WhatsApp අංකය | කඩයේ ඡායාරූපය -->
+                        <div class="form-group-row">
+                            <div class="form-group" style="flex:1;">
+                                <label>WhatsApp අංකය:</label>
+                                <input type="text" id="new-shop-wa" inputmode="numeric" placeholder="WhatsApp අංකය ඇතුළත් කරන්න" oninput="this.value=this.value.replace(/[^0-9]/g,'')">
+                                <label class="same-number-label" style="cursor:pointer;"><input type="checkbox" id="shop-same-wa" onchange="syncShopWhatsapp()"> Phone number සහ WhatsApp number එකමයි (Same)</label>
+                            </div>
+                            <div class="form-group" style="flex:1;">
+                                <label>කඩයේ ඡායාරූපය:</label>
+                                <input type="file" id="new-shop-img" accept="image/*">
+                            </div>
+                        </div>
+                        
+                        <div class="form-group-row">
+                            <div class="form-group" style="flex:1;">
+                                <label>බෙදාහැරීමේ මාර්ගය (Delivery Route):</label>
+                                <input type="text" id="new-shop-route" list="route-suggestions" placeholder="උදා: කුරුණෑගල / වාරියපොළ">
+                                <datalist id="route-suggestions"></datalist>
+                            </div>
+                            <div class="form-group" style="flex:1;">
+                                <label>ණය සීමාව (Credit Limit - රු.):</label>
+                                <input type="number" id="new-shop-credit-limit" min="0" step="0.01" placeholder="0 (සීමාවක් නැත)">
+                            </div>
+                        </div>
+
+                        <div style="background:#f1f1f1; padding:10px; border-radius:6px; margin-bottom:10px;">
+                            <label style="font-weight:bold;">විශේෂ මිල ගණන් (Special Item Prices):</label>
+                            <button type="button" class="btn btn-secondary" onclick="addShopSpecialPriceRow()" style="margin-top:5px; font-size:0.8rem;">➕ භාණ්ඩයක් එකතු කරන්න</button>
+                            <div id="shop-special-prices-container" style="margin-top:10px;"></div>
+                        </div>
+
+                        <button type="submit" id="add-shop-btn" class="btn btn-secondary">කඩය එකතු කරන්න</button>
+                        <button type="button" id="cancel-shop-edit" class="btn btn-danger hidden" onclick="resetShopForm()" style="margin-top:5px;">අවලංගු කරන්න</button>
+                    </form>
+                    <div class="table-responsive" style="margin-top:15px;">
+                        <table>
+                            <thead>
+                                <tr><th>Image</th><th>කඩය & Location</th><th>Phone / WA</th><th>විශේෂ මිල ගණන්</th><th>ක්‍රියා</th></tr>
+                            </thead>
+                            <tbody id="shop-settings-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Sales Return Qty Popup Modal -->
+    <div id="sales-return-modal" class="hidden" style="position:fixed; inset:0; background:rgba(0,0,0,0.55); z-index:2000; display:flex; align-items:center; justify-content:center; padding:14px;">
+        <div class="card" style="width:min(100%, 440px); max-height:90vh; overflow-y:auto; margin:0;">
+            <h3>🔄 Return / Damage සටහන් කිරීම</h3>
+            <input type="hidden" id="srm-row-id">
+            <div style="font-size:0.82rem; color:#555; margin-bottom:10px;" id="srm-context-info"></div>
+            <div class="form-group">
+                <label>Batch No තෝරන්න:</label>
+                <select id="srm-batch"></select>
+            </div>
+            <div class="form-group">
+                <label>වර්ගය (Return / Damage / මුදල් ආපසු දීම):</label>
+                <select id="srm-type" onchange="updateSalesReturnModalMode()">
+                    <option value="Return">Return</option>
+                    <option value="Damage">Damage</option>
+                    <option value="Refund">මුදල් ආපසු දීම (Refund)</option>
+                </select>
+            </div>
+            <div class="form-group hidden" id="srm-refund-wrap">
+                <label>ආපසු දුන් මුදල (රු.):</label>
+                <input type="number" id="srm-refund-amount" min="0.01" step="0.01" placeholder="Refund මුදල">
+            </div>
+            <div class="form-group" id="srm-qty-wrap">
+                <label>ප්‍රමාණය (S / M / L / Tray):</label>
+                <div class="form-group-row">
+                    <input type="number" id="srm-qty-s" min="0" value="0" placeholder="S">
+                    <input type="number" id="srm-qty-m" min="0" value="0" placeholder="M">
+                    <input type="number" id="srm-qty-l" min="0" value="0" placeholder="L">
+                    <input type="number" id="srm-qty-tray" min="0" value="0" placeholder="Tray">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>සටහන (Note):</label>
+                <div class="voice-input-wrap"><input type="text" id="srm-note" placeholder="විශේෂ සටහනක් තිබේ නම්"><button type="button" class="voice-mic-btn" title="කටහඬින් ඇතුළත් කරන්න" onclick="startVoiceInput('srm-note', this)">🎤</button></div>
+            </div>
+            <div style="display:flex; gap:8px; margin-top:10px;">
+                <button type="button" class="btn btn-success" style="flex:1;" onclick="saveSalesReturnModal()">සුරකින්න</button>
+                <button type="button" class="btn btn-danger" style="flex:1;" onclick="closeSalesReturnModal()">අවලංගු කරන්න</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/config.js"></script>
+    <script src="js/navigation.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/stock.js"></script>
+    <script src="js/sales.js"></script>
+    <script src="js/expenses.js"></script>
+    <script src="js/credit.js"></script>
+    <script src="js/analytics.js"></script>
+    <script src="js/settings.js"></script>
+    <script src="js/returns_orders.js"></script>
+
+    <!-- Detailed Shop Credit Ledger Modal -->
+    <div id="shop-ledger-modal" class="hidden" style="position:fixed; inset:0; background:rgba(0,0,0,0.55); z-index:2100; display:flex; align-items:center; justify-content:center; padding:14px;">
+        <div class="card" style="width:min(100%, 620px); max-height:88vh; overflow-y:auto; margin:0;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <h3 id="ledger-modal-title" style="margin:0;">📒 ණය ගිණුම් විස්තරය</h3>
+                <button type="button" class="btn btn-danger" onclick="closeShopLedger()">✖ වසන්න</button>
+            </div>
+            <div id="ledger-modal-summary" style="margin-bottom:10px; font-size:0.85rem;"></div>
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr><th>දිනය</th><th>විස්තරය</th><th>ණය (+)</th><th>ගෙවීම් (-)</th><th>ශේෂය</th></tr>
+                    </thead>
+                    <tbody id="ledger-modal-body"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/vehicle.js"></script>
+    <script src="js/raw_materials.js"></script>
+    <script src="js/voice.js"></script>
+    <script src="js/upgrade.js"></script>
+    <script src="js/firebase_sync.js"></script>
+<script>if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) navigator.serviceWorker.register("./sw.js").catch(console.warn);</script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+{"name": "Smart Enterprise ERP Offline", "short_name": "Smart ERP", "start_url": "./index.html", "scope": "./", "display": "standalone", "background_color": "#ffffff", "theme_color": "#12304a", "icons": [{"src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable"}]}
