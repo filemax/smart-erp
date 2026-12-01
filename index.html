@@ -60,46 +60,26 @@
 
     <div id="app-container" class="hidden">
         
-        <!-- Header -->
+        <!-- Header (Brand + Date/Time only) -->
         <header class="app-header">
             <h1 class="erp-brand">Smart<br>ERP v4.0</h1>
             <div class="header-right-tools">
                 <span id="live-clock" class="header-clock"></span>
-                <button type="button" id="fb-header-dot" class="header-icon hidden" title="Firebase Cloud Sync" onclick="switchTab('tab-upgrade')" style="border:1px solid rgba(255,255,255,.18); color:white; font-size:0.9rem;">☁️</button>
-                <div class="notif-dropdown" style="position:relative; display:inline-block;">
-                    <button type="button" class="header-icon" id="notif-bell-btn" title="Notifications" onclick="toggleNotificationsMenu()" style="position:relative; border:1px solid rgba(255,255,255,.18); color:white;">🔔<span id="notif-badge" class="hidden" style="position:absolute; top:-5px; right:-5px; background:#d32f2f; color:#fff; font-size:10px; font-weight:800; min-width:17px; height:17px; border-radius:999px; display:inline-flex; align-items:center; justify-content:center; padding:0 4px;">0</span></button>
-                    <div id="notif-menu" class="profile-menu-content hidden" style="min-width:270px; max-width:90vw; max-height:65vh; overflow-y:auto; padding:10px; color:var(--text-color);">
-                        <div style="font-weight:800; font-size:0.85rem; margin-bottom:8px; color:var(--primary-color);">🔔 දැනුම්දීම් (Notifications)</div>
-                        <div id="notif-list" style="font-size:0.78rem; color:var(--text-color);"></div>
-                    </div>
-                </div>
-                <div class="profile-dropdown">
-                    <button class="profile-btn" aria-label="Profile menu" onclick="toggleProfileMenu()">👤</button>
-                    <div id="profile-menu" class="profile-menu-content hidden">
-                        <button onclick="toggleDarkMode()">🌓 Dark/Light Mode</button>
-                        <button onclick="backupData()">💾 Backup</button>
-                        <button onclick="triggerRestoreData()">♻️ Restore</button>
-                        <input type="file" id="restore-file-input" accept=".json,application/json" class="hidden" onchange="restoreDataFromFile(this)">
-                        <button onclick="switchTab('tab-upgrade')">⚙️ සැකසුම්</button>
-                        <button id="logout-btn" style="color:red;">🚪 Logout</button>
-                    </div>
-                </div>
             </div>
         </header>
 
-        <!-- Tabs Navigation -->
-        <div class="tabs-nav">
-            <button class="tab-btn active" onclick="switchTab('tab-analytics')">📈 වාර්තා & Insights</button>
-            <button class="tab-btn" onclick="switchTab('tab-entry')">📝 ඇතුළත් කිරීම</button>
-            <button class="tab-btn" onclick="switchTab('tab-credit')">💳 ණය පොත</button>
-            <button class="tab-btn" onclick="switchTab('tab-stock-expense')">📦 තොග & වියදම්</button>
-            <button class="tab-btn" onclick="switchTab('tab-vehicle')">🚚 වාහන තොග</button>
-            <button class="tab-btn" onclick="switchTab('tab-raw-materials')">🧱 අමුද්‍රව්‍ය & සැපයුම්</button>
-            <button class="tab-btn" onclick="switchTab('tab-returns')">🔄 Return & Damage</button>
-            <button class="tab-btn" onclick="switchTab('tab-orders')">📋 New Orders</button>
-            <button class="tab-btn" onclick="switchTab('tab-pnl')">📅 මාසික P&L</button>
-            <button class="tab-btn" onclick="switchTab('tab-settings')">🏪 නව භාණ්ඩ හා කඩ</button>
-            <button class="tab-btn" onclick="switchTab('tab-upgrade')">⚙️ සැකසුම්</button>
+        <!-- Floating Draggable Notification Circle -->
+        <div id="floating-notif-wrap" class="notif-dropdown floating-notif-wrap">
+            <button type="button" class="floating-notif-btn" id="notif-bell-btn" title="Notifications (ඇදගෙන යා හැක)" aria-label="Notifications">
+                🔔<span id="notif-badge" class="hidden floating-notif-badge">0</span>
+            </button>
+        </div>
+        <div id="notif-menu" class="profile-menu-content floating-notif-menu hidden">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <span style="font-weight:800; font-size:0.85rem; color:var(--primary-color);">🔔 දැනුම්දීම් (Notifications)</span>
+                <button type="button" onclick="document.getElementById('notif-menu').classList.add('hidden')" style="width:auto; padding:2px 8px; font-size:0.75rem; color:var(--danger-color);">✖</button>
+            </div>
+            <div id="notif-list" style="font-size:0.78rem; color:var(--text-color);"></div>
         </div>
 
         <!-- TAB 1: Analytics -->
@@ -1044,6 +1024,89 @@
 
             </div>
         </div>
+
+
+        <!-- Center Apps Grid Popup (4 icons per row) -->
+        <div id="apps-grid-popup" class="apps-grid-popup" aria-hidden="true">
+            <div class="apps-grid-sheet">
+                <div class="apps-grid-header">
+                    <span>📱 මෙනුව (All Modules)</span>
+                    <button type="button" class="apps-grid-close" onclick="closeAppsGridPopup()">✖</button>
+                </div>
+                <div class="apps-grid-items">
+                    <button type="button" class="apps-grid-item" data-tab="tab-credit" onclick="openTabFromPopup('tab-credit')">
+                        <span class="apps-grid-icon">💳</span>
+                        <span class="apps-grid-label">ණය පොත</span>
+                    </button>
+                    <button type="button" class="apps-grid-item" data-tab="tab-stock-expense" onclick="openTabFromPopup('tab-stock-expense')">
+                        <span class="apps-grid-icon">📦</span>
+                        <span class="apps-grid-label">තොග & වියදම්</span>
+                    </button>
+                    <button type="button" class="apps-grid-item" data-tab="tab-vehicle" onclick="openTabFromPopup('tab-vehicle')">
+                        <span class="apps-grid-icon">🚚</span>
+                        <span class="apps-grid-label">වාහන තොග</span>
+                    </button>
+                    <button type="button" class="apps-grid-item" data-tab="tab-raw-materials" onclick="openTabFromPopup('tab-raw-materials')">
+                        <span class="apps-grid-icon">🧱</span>
+                        <span class="apps-grid-label">අමුද්‍රව්‍ය & සැපයුම්</span>
+                    </button>
+                    <button type="button" class="apps-grid-item" data-tab="tab-returns" onclick="openTabFromPopup('tab-returns')">
+                        <span class="apps-grid-icon">🔄</span>
+                        <span class="apps-grid-label">Return & Damage</span>
+                    </button>
+                    <button type="button" class="apps-grid-item" data-tab="tab-orders" onclick="openTabFromPopup('tab-orders')">
+                        <span class="apps-grid-icon">📋</span>
+                        <span class="apps-grid-label">New Orders</span>
+                    </button>
+                    <button type="button" class="apps-grid-item" data-tab="tab-pnl" onclick="openTabFromPopup('tab-pnl')">
+                        <span class="apps-grid-icon">📅</span>
+                        <span class="apps-grid-label">මාසික P&L</span>
+                    </button>
+                    <button type="button" class="apps-grid-item" data-tab="tab-settings" onclick="openTabFromPopup('tab-settings')">
+                        <span class="apps-grid-icon">🏪</span>
+                        <span class="apps-grid-label">නව භාණ්ඩ හා කඩ</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom Navigation Bar -->
+        <nav class="bottom-nav tabs-nav" aria-label="Main Navigation">
+            <button type="button" class="bottom-nav-btn tab-btn active" data-tab="tab-analytics" onclick="switchTab('tab-analytics')">
+                <span class="bnav-icon">📈</span>
+                <span class="bnav-label">වාර්තා & Insights</span>
+            </button>
+            <button type="button" class="bottom-nav-btn tab-btn" data-tab="tab-entry" onclick="switchTab('tab-entry')">
+                <span class="bnav-icon">📝</span>
+                <span class="bnav-label">ඇතුළත් කිරීම</span>
+            </button>
+            <button type="button" class="bottom-nav-center-btn" id="center-apps-btn" aria-label="All Modules" onclick="toggleAppsGridPopup()">
+                <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="3" width="7" height="7" rx="2"></rect>
+                    <rect x="14" y="3" width="7" height="7" rx="2"></rect>
+                    <rect x="3" y="14" width="7" height="7" rx="2"></rect>
+                    <rect x="14" y="14" width="7" height="7" rx="2"></rect>
+                </svg>
+            </button>
+            <div class="profile-dropdown bottom-nav-profile-wrap">
+                <button type="button" class="bottom-nav-btn" aria-label="Profile menu" onclick="toggleProfileMenu()">
+                    <span class="bnav-icon">👤</span>
+                    <span class="bnav-label">Profile</span>
+                </button>
+                <div id="profile-menu" class="profile-menu-content bottom-profile-menu hidden">
+                    <button onclick="toggleDarkMode(); document.getElementById('profile-menu').classList.add('hidden');">🌓 Dark/Light Mode</button>
+                    <button onclick="backupData(); document.getElementById('profile-menu').classList.add('hidden');">💾 Backup</button>
+                    <button onclick="triggerRestoreData(); document.getElementById('profile-menu').classList.add('hidden');">♻️ Restore</button>
+                    <input type="file" id="restore-file-input" accept=".json,application/json" class="hidden" onchange="restoreDataFromFile(this)">
+                    <button onclick="switchTab('tab-upgrade'); document.getElementById('profile-menu').classList.add('hidden');">⚙️ සැකසුම්</button>
+                    <button id="logout-btn" style="color:red;">🚪 Logout</button>
+                </div>
+            </div>
+            <button type="button" class="bottom-nav-btn tab-btn" data-tab="tab-upgrade" onclick="switchTab('tab-upgrade')">
+                <span class="bnav-icon">⚙️</span>
+                <span class="bnav-label">සැකසුම්</span>
+            </button>
+        </nav>
 
     </div>
 
